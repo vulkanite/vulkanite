@@ -48,7 +48,7 @@ int main(int, char **)
       // fgets(line,1000,stdin);
       char *where = strstr(line," | ");
       if (where) where = strstr(where+3," | ");
-      char *eol = strrchr(where,'\n');
+      char *eol = where ? strrchr(where,'\n') : nullptr;
       if (eol) *eol = 0;
       std::cout << OWL_TERMINAL_LIGHT_BLUE << (where?where+3:line) << OWL_TERMINAL_RESET;
     } else if (strstr(line,"VVL-DEBUG-PRINTF")) {
@@ -56,21 +56,21 @@ int main(int, char **)
 
       // std::cout << "SKIPPING1 " << line << std::endl;
       // vkQueueSubmit(): ...
-      fgets(line,LINE_SZ,stdin);
+      if (!fgets(line,LINE_SZ,stdin)) return 0;
       // std::cout << "SKIPPING2 " << line << std::endl;
 
       while (true) {
-        fgets(line,LINE_SZ,stdin);
+        if (!fgets(line,LINE_SZ,stdin)) return 0;
         if (strstr(line,"Objects: 1")) {
           //   [0] VkDevice ...
-          fgets(line,LINE_SZ,stdin);
+          if (!fgets(line,LINE_SZ,stdin)) return 0;
           break;
         }
         if (strstr(line,"Objects: 2")) {
           //   [0] VkDevice ...
-          fgets(line,LINE_SZ,stdin);
+          if (!fgets(line,LINE_SZ,stdin)) return 0;
           //   [1] VkPipeline ...
-          fgets(line,LINE_SZ,stdin);
+          if (!fgets(line,LINE_SZ,stdin)) return 0;
           break;
         }
 
