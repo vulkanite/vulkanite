@@ -13,8 +13,7 @@ set(VKN_VERSION_MAJOR 0)
 set(VKN_VERSION_MINOR 8)
 set(VKN_VERSION_PATCH 0)
 
-#set(CMAKE_BUILD_TYPE_INIT "Release")
-set(CMAKE_BUILD_TYPE_INIT "Debug")
+set(CMAKE_BUILD_TYPE_INIT "Release")
 set(VKN_VERSION ${VKN_VERSION_MAJOR}.${VKN_VERSION_MINOR}.${VKN_VERSION_PATCH})
 project(vulkanite VERSION ${VKN_VERSION} LANGUAGES C CXX)
 
@@ -56,6 +55,7 @@ add_subdirectory(vulkanite)
 option(VKN_BUILD_SAMPLES "Build Samples?" OFF)
 
 if (VKN_BUILD_SAMPLES)
+  enable_testing()
   include(vulkanite/cmake/vulkanite_embed_devicecode.cmake)
   add_subdirectory(apps)
   add_subdirectory(samples)

@@ -79,27 +79,20 @@ namespace vkn {
   struct DSHelper {
 
     DSHelper(Context *context);
-    ~DSHelper() {
-      destroy();
-    }
-    void update();
-    void destroy() {
-      descriptorSet.free();
-      pool.destroy();
-    }
-    void createLayout();
-    void createDS();
-    std::string toString();
+
+    /*! bring the given table up to date with our current list of
+        objects; see DescriptorTable::update() */
+    bool update(DescriptorTable &table, bool canResize);
     
     int  insert(Type *t);
     void remove(int ID);
 
-    DescriptorPool        pool;
-    DescriptorSetLayout   layout;
-    DescriptorSet         descriptorSet;
-    int dsSize = 0;
+    /*! the descriptors used by the ray tracing pipeline; compute
+        kernels have their own */
+    DescriptorTable       table;
     IndexedListOf<Type *> objects;
-    bool dirty = true;
+    /*! incremented every time the list of objects changes */
+    uint64_t version = 1;
     Context *const context;
   };
   

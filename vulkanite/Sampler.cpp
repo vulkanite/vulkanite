@@ -28,6 +28,17 @@ namespace vkn {
     }
   }
 
+  /*! the one of vulkan's built-in border colors that is closest to the
+      requested one; for devices that can't do arbitrary colors */
+  VkBorderColor closestBuiltInBorderColor(const float *rgba)
+  {
+    if (rgba[3] < .5f)
+      return VK_BORDER_COLOR_FLOAT_TRANSPARENT_BLACK;
+    return (rgba[0]+rgba[1]+rgba[2] < 1.5f)
+      ? VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK
+      : VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;
+  }
+
   Sampler::Sampler(Context *context,
             Image::SP image,
             VKNSamplerFilterMode filterMode,
@@ -44,27 +55,41 @@ namespace vkn {
     VkSamplerCreateInfo samplerInfo{};
     samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
     samplerInfo.magFilter = toVulkan(filterMode);
-    samplerInfo.minFilter = VK_FILTER_NEAREST;
+    samplerInfo.minFilter = toVulkan(filterMode);
     samplerInfo.addressModeU = toVulkan(addressMode_x);
     samplerInfo.addressModeV = toVulkan(addressMode_y);
     samplerInfo.addressModeW = toVulkan(addressMode_x);
     samplerInfo.anisotropyEnable = VK_FALSE;
 
-    samplerInfo.unnormalizedCoordinates = VK_FALSE;
     samplerInfo.compareEnable = VK_FALSE;
     samplerInfo.compareOp = VK_COMPARE_OP_ALWAYS;
     samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     samplerInfo.mipLodBias = 0.0f;
     samplerInfo.minLod = 0.0f;
-    samplerInfo.maxLod = VK_LOD_CLAMP_NONE;
-    // if (borderColorRGBA)
-    //   memcpy(samplerInfo.borderColor,borderColorRGBA,
-    //          4*sizeof(float));
-    // else
-    //   memset(samplerInfo.borderColor,0,4*sizeof(float));
-    
-
+    // vulkan requires lod range to be 0 for unnormalized coords
+    samplerInfo.maxLod = unnormalizedCoords ? 0.f : VK_LOD_CLAMP_NONE;
+    samplerInfo.unnormalizedCoordinates
+      = unnormalizedCoords ? VK_TRUE : VK_FALSE;
     samplerInfo.borderColor = VK_BORDER_COLOR_FLOAT_OPAQUE_BLACK;
+    VkSamplerCustomBorderColorCreateInfoEXT customColorInfo{};
+    const bool usesBorder
+      =  addressMode_x == VKN_SAMPLER_BORDER
+      || addressMode_y == VKN_SAMPLER_BORDER;
+    if (borderColorRGBA && usesBorder) {
+      if (device->canDoCustomBorderColors) {
+        customColorInfo.sType
+          = VK_STRUCTURE_TYPE_SAMPLER_CUSTOM_BORDER_COLOR_CREATE_INFO_EXT;
+        memcpy(customColorInfo.customBorderColor.float32,borderColorRGBA,
+               4*sizeof(float));
+        customColorInfo.format = toVulkan(image->texelFormat);
+        samplerInfo.borderColor = VK_BORDER_COLOR_FLOAT_CUSTOM_EXT;
+        samplerInfo.pNext = &customColorInfo;
+      } else {
+        std::cout << "#vkn: WARNING - device does not support custom border "
+                  << "colors, using closest built-in one" << std::endl;
+        samplerInfo.borderColor = closestBuiltInBorderColor(borderColorRGBA);
+      }
+    }
     VK_CALL(CreateSampler(device->handle, &samplerInfo,
                             nullptr, &this->handle),
             "could not create sampler");

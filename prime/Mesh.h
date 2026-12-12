@@ -8,14 +8,14 @@ namespace vp {
   
   struct Mesh {
     Mesh(Context *context,
-         int geomID,
+         uint64_t geomID,
          const float3 *vertices,
          int numVertices,
          const int3 *indices,
          int numIndices);
 
     Context *const context;
-    int      const geomID;
+    uint64_t const geomID;
     VKNGeom   vkn = 0;
     VKNBuffer verticesBuffer = 0;
     VKNBuffer indicesBuffer = 0;

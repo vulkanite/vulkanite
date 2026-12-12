@@ -12,25 +12,46 @@ namespace vkn {
                     VK_SHADER_STAGE_COMPUTE_BIT
                     // VK_SHADER_STAGE_RAYGEN_BIT_KHR
                     ),
-      size(size)
+      size(size),
+      samplers(context->device,VK_DESCRIPTOR_TYPE_SAMPLER),
+      image2Ds(context->device,VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE)
   {
-    buildPipeline();
+    update();
   }
 
   Compute::~Compute()
   {
     std::cout << "#vkn: ComputePipeline is dying" << std::endl;
-    assert(device);
-    std::cout << " - killing pipeline " << (int*)pipeline << std::endl;
-    vkDestroyPipeline(device->getHandle(),pipeline,nullptr);
-    std::cout << " - killing pipeline layout " << (int*)pipelineLayout << std::endl;
-    vkDestroyPipelineLayout(device->handle, pipelineLayout, nullptr);
-    std::cout << "... done " << std::endl;
+    destroyPipeline();
+  }
+
+  void Compute::destroyPipeline()
+  {
+    if (pipeline != VK_NULL_HANDLE) {
+      vkDestroyPipeline(device->handle,pipeline,nullptr);
+      pipeline = VK_NULL_HANDLE;
+    }
+    if (pipelineLayout != VK_NULL_HANDLE) {
+      vkDestroyPipelineLayout(device->handle,pipelineLayout,nullptr);
+      pipelineLayout = VK_NULL_HANDLE;
+    }
+  }
+
+  void Compute::update()
+  {
+    auto &rtPipeline = context->rtPipeline;
+    bool samplersResized
+      = rtPipeline.samplers.update(samplers,/*canResize*/true);
+    bool imagesResized
+      = rtPipeline.image2Ds.update(image2Ds,/*canResize*/true);
+    if (samplersResized || imagesResized || !pipeline)
+      buildPipeline();
   }
 
   void Compute::launch(const glm::ivec3 numBlocks,
                        const void *pArgs)
   {
+    update();
     assert(pipelineLayout);
       
     VkCommandBufferBeginInfo cmdBufBI{};
@@ -39,23 +60,14 @@ namespace vkn {
             "error beginning cmd buffer for raygen launch");
     uint32_t offset = (uint32_t)0;
 
-    if (context->uniformBuffersDS.handle == 0) {
-      std::cout << "NULL uniform buffer desc ... rebuilding descriptors...." << std::endl;
-      context->rebuildDescriptors();
-    }
-    
-    auto &rtPipeline = context->rtPipeline;
-    if (context->uniformBuffersDS.handle == 0) {
-      context->rebuildDescriptors();
-    }
     std::vector<VkDescriptorSet> descriptorSets = {
       context->uniformBuffersDS.handle,
-      rtPipeline.samplers.descriptorSet.handle,
-      rtPipeline.image2Ds.descriptorSet.handle
+      samplers.descriptorSet.handle,
+      image2Ds.descriptorSet.handle
     };
     vkCmdBindDescriptorSets(device->commandBuffer,
                             VK_PIPELINE_BIND_POINT_COMPUTE,
-                            rtPipeline.layout,
+                            pipelineLayout,
                             0,
                             (uint32_t)descriptorSets.size(),
                             descriptorSets.data(),
@@ -147,12 +159,9 @@ namespace vkn {
     // ==================================================================
     // layout
     // ==================================================================
-    if (pipelineLayout != VK_NULL_HANDLE) {
-      vkDestroyPipelineLayout(device->handle, pipelineLayout, nullptr);
-      pipelineLayout = VK_NULL_HANDLE;
-    }
+    destroyPipeline();
     
-    static VkPushConstantRange pushConstantRange = {};
+    VkPushConstantRange pushConstantRange = {};
     pushConstantRange.size//   = (int)context->pushConstantsSize;
       = std::max(sizeof(float),size);
     pushConstantRange.offset = 0;
@@ -161,21 +170,15 @@ namespace vkn {
     VkPipelineLayoutCreateInfo layoutCI = {};
     layoutCI.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     
-    static DescriptorPool      uniformBuffersPool(context->device,VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
-    static DescriptorSetLayout uniformBuffersLayout(context->device);
-    static DescriptorSet       uniformBuffersDS(context->device);
-    
-    std::vector<VkDescriptorSetLayoutBinding> bindings = {
-      {0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER/*_DYNAMIC*/, 1,
-       VK_SHADER_STAGE_COMPUTE_BIT
-       , nullptr}
+    // same sets, in same order, as for the ray tracing pipeline
+    context->rebuildDescriptors();
+    std::vector<VkDescriptorSetLayout> dsLayouts = {
+      context->uniformBuffersLayout.handle,
+      samplers.layout.handle,
+      image2Ds.layout.handle
     };
-    uniformBuffersPool.create((int)bindings.size());
-    uniformBuffersLayout.create(bindings);
-    uniformBuffersDS.create(uniformBuffersPool,uniformBuffersLayout);
-    
-    layoutCI.pSetLayouts = &uniformBuffersLayout.handle;
-    layoutCI.setLayoutCount = 1;//(uint32_t)dsLayouts.size();
+    layoutCI.pSetLayouts = dsLayouts.data();
+    layoutCI.setLayoutCount = (uint32_t)dsLayouts.size();
     layoutCI.pushConstantRangeCount = 1;
     layoutCI.pPushConstantRanges = &pushConstantRange;
       

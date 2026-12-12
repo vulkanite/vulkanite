@@ -17,6 +17,10 @@ namespace vkn {
       return VK_FORMAT_R32G32B32A32_SFLOAT;
     case VKN_TEXEL_FORMAT_RGB32F:
       return VK_FORMAT_R32G32B32_SFLOAT;
+    case VKN_TEXEL_FORMAT_R8:
+      return VK_FORMAT_R8_UNORM;
+    case VKN_TEXEL_FORMAT_R32F:
+      return VK_FORMAT_R32_SFLOAT;
     default:
       PING;
       throw std::runtime_error
@@ -33,7 +37,10 @@ namespace vkn {
       return 12;
     case VKN_TEXEL_FORMAT_RGBA8:
     case VKN_TEXEL_FORMAT_BGRA8:
+    case VKN_TEXEL_FORMAT_R32F:
       return 4;
+    case VKN_TEXEL_FORMAT_R8:
+      return 1;
     default:
       PING;
       throw std::runtime_error
@@ -46,6 +53,8 @@ namespace vkn {
                int nx, int ny,
                const void *texels)
     : Object(context),
+      size{nx,ny},
+      texelFormat(texelFormat),
       ID(context->rtPipeline.image2Ds.insert(this))
   {
     auto device = context->device;

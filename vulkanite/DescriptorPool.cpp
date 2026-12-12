@@ -107,5 +107,56 @@ namespace vkn {
             "could not allocate descriptor set");
     assert(handle);
   }
+
+  DescriptorTable::DescriptorTable(LogicalDevice::SP const device,
+                                   VkDescriptorType type)
+    : pool(device,type),
+      layout(device),
+      descriptorSet(device),
+      type(type)
+  {}
+
+  bool DescriptorTable::update(const std::vector<VkDescriptorImageInfo> &infos,
+                               uint64_t version,
+                               bool canResize)
+  {
+    const bool resize = canResize && infos.size() != size;
+    if (this->version == version && !resize)
+      return false;
+
+    if (resize) {
+      std::vector<VkDescriptorSetLayoutBinding> bindings = {
+        {0, type, (uint32_t)infos.size(),
+         VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR
+         | VK_SHADER_STAGE_ANY_HIT_BIT_KHR
+         | VK_SHADER_STAGE_INTERSECTION_BIT_KHR
+         | VK_SHADER_STAGE_MISS_BIT_KHR
+         | VK_SHADER_STAGE_COMPUTE_BIT
+         | VK_SHADER_STAGE_RAYGEN_BIT_KHR,
+         nullptr}
+      };
+      descriptorSet.free();
+      layout.create(bindings);
+      pool.create((int)infos.size());
+      descriptorSet.create(pool,layout);
+      size = infos.size();
+    }
+    this->version = version;
+
+    const size_t numToWrite = std::min(size,infos.size());
+    if (numToWrite == 0)
+      return resize;
+
+    VkWriteDescriptorSet write = {};
+    write.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+    write.dstSet = descriptorSet.handle;
+    write.dstBinding = 0;
+    write.dstArrayElement = 0;
+    write.descriptorType = type;
+    write.descriptorCount = (uint32_t)numToWrite;
+    write.pImageInfo = infos.data();
+    vkUpdateDescriptorSets(descriptorSet.device->handle,1,&write,0,nullptr);
+    return resize;
+  }
     
 } // ::vkn

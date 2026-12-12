@@ -15,6 +15,12 @@ namespace vp {
   {
     VKNDriverInstance driver
       = vknInitialize(VKN_DEVICE_TYPE_DEFAULT);
+    if (!driver)
+      throw std::runtime_error("no ray tracing capable GPU found");
+    if (gpuID < 0 || (uint32_t)gpuID >= vknDeviceCount(driver)) {
+      vknTerminate(driver);
+      throw std::runtime_error("invalid GPU ID "+std::to_string(gpuID));
+    }
     VKNDevice device
       = vknDeviceGet(driver,gpuID);
     this->vkn = vknContextCreate(device,sizeof(PushConstants));
@@ -35,7 +41,7 @@ namespace vp {
   }
 
   Model *Context::createModel(const std::vector<Group *> &groups,
-                              const float *xfms)
+                              const VPTransform *xfms)
   {
     return new Model(this,groups,xfms);
   }
@@ -43,7 +49,7 @@ namespace vp {
   Group *Context::createGroup(const std::vector<Mesh *> &meshes)
   { return new Group(this,meshes); }
   
-  Mesh *Context::createMesh(uint32_t geomID,
+  Mesh *Context::createMesh(uint64_t geomID,
                             const float3 *vertices,
                             int numVertices,
                             const int3 *indices,

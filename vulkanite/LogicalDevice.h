@@ -39,6 +39,8 @@ namespace vkn {
     VkCommandPool   commandPool = 0;
     VkCommandBuffer commandBuffer = 0;
     VkQueue         queue = 0;
+    /*! whether samplers can use arbitrary border colors */
+    bool            canDoCustomBorderColors = false;
 
     // ------------------------------------------------------------------
     // infrastructure to track which contexts are alive on this device

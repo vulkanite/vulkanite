@@ -27,7 +27,7 @@ AH/CH/IS/bounds programs, etc.
 
 Like OWL, Vulkanite offers the following abstractions:
 
-- *Geometry Types* (`VTKGeomType`s) describe the set of programs --
+- *Geometry Types* (`VKNGeomType`s) describe the set of programs --
 closest hit, anyhit, and, where applicable, intersection and bounds
 programs -- that are to be executed for a certain geometric object, as
 well as the size of data to be reserved in the shader biding table for
@@ -37,18 +37,18 @@ geometries in vulkanite also support *bounds programs* to provide a
 user geometries' primtivie bounding boxes (for acceleration structure
 construction) on the device.
 
-- *Geometries* (`VTKGeom`s) are geometric objects like a triangle mesh, a set of
+- *Geometries* (`VKNGeom`s) are geometric objects like a triangle mesh, a set of
 spheres, etc, that rays can be traced against. There are two different
 *kinds* of geometries; namely *triangles geometries* (with hardware
 accelerated ray-triangle intersection) one one hand, and *user
 geometries* where the user provides intersection and bounds programs
 on the other. Given an existing geometry type `gt`, a geometry can be
-created with a simple `vktGeomCreate(gt)`; then followed by setting
+created with a simple `vknGeomCreate(gt)`; then followed by setting
 the resulting geom's vertex and index buffers
-(`vktTrianglesSetVertices/Indices()`) if a triangle mesh, and/or its
-other program data using `vktGeomSetData(...)`.
+(`vknTrianglesSetVertices/Indices()`) if a triangle mesh, and/or its
+other program data using `vknGeomSetData(...)`.
 
-- Geometry *Accels* (`VTKAccel`s) are groups of one more more
+- Geometry *Accels* (`VKNAccel`s) are groups of one more more
 geometries that share a common ray tracing acceleration structure. As
 for geometries there are two kinds of accels: those for triangles
 geometries, and a separate one for user geometries. All geometries in
@@ -56,27 +56,27 @@ a triangles accel have to be of the triangles geometry kind, but can
 still have different geometry *types* (ie, programs); the same
 applies, in reverse, to user geometry accels. Like in OWL, accels in
 vulkanite can be created as simply as
-`vtk<User|Trianlges>AccelCreate(<list of geoms>)`, and can then be
-built or rebuilt with a single `vktAccelBuild(accel)`.
+`vkn<Triangles|UserGeoms>AccelCreate(<list of geoms>)`, and can then be
+built or rebuilt with a single `vknAccelBuild(accel)`.
 
 - *Instances* work the same way as in OWL - the top-level world is a
 list of instances of user- or triangle accels. Each instance refers to
 one such accel (and optionally, a affine transform matrix). Instances
 are created by creating a *instance accel*, which can then also be
 built/rebuilt like any other accel, and can be queried for a
-"traversable" (`VKTTraversableHandle`) that device programs can then
+"traversable" (`VKNTraversableHandle`) that device programs can then
 trace rays against.
 
-- Buffers (`VTKBuffer`) are - well - buffers ... 'nough said. Unlike
+- Buffers (`VKNBuffer`) are - well - buffers ... 'nough said. Unlike
 OWL there are (currently) no different device/managed/host-pinned
 buffers; instead, buffers always live on the device, but can be
 mapped/unmapped on the host to read/write. Each buffer can be queries
-for its device-side address using `vktBufferGetAddress()`; the result
+for its device-side address using `vknBufferGetPointer()`; the result
 is a device side address that is invalid on the host, but that can be
 passed to device programs for these programs to access that buffer's
 data on the device.
 
-- *Compute* programs (`VTKCompute`) enable applications to run
+- *Compute* programs (`VKNCompute`) enable applications to run
 general, non-ray tracing compute kernels to do thinks, like, for
 example, fill a device-side buffer, run a filter/conversion kernel
 over a frame buffer, run a global shade kernel over a buffer of
@@ -104,7 +104,7 @@ geometry types "declare" indvidual parameters (such as, for example,
 compute kernel, or push constant that expects some chunk of
 device-side data is merely *descibed* through the *size* of that data
 (eg, the `sizeof()` some device-side struct the user wants to store
-for that object), and is then set through a `owlGeomSet(void *)` with
+for that object), and is then set through a `vknGeomSetData(geom, void *)` with
 a (host-side) pointer to the data to be copied into that device-side
 object. There is no mapping, no translating, no reference counting,
 etc--the host-side data is copied into the device-side object, and

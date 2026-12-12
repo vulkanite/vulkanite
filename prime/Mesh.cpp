@@ -6,7 +6,7 @@
 
 namespace vp {
   Mesh::Mesh(Context *context,
-             int geomID,
+             uint64_t geomID,
              const float3 *vertices,
              int numVertices,
              const int3 *indices,

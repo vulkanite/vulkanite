@@ -6,9 +6,9 @@
 #include <stdint.h>
 
 #if defined(_MSC_VER)
-# if defined(owl_prime_static_STATIC)
+# if defined(VP_STATIC)
 #  define VP_INTERFACE /* nothing */
-# elif defined(owl_prime_EXPORTS)
+# elif defined(vulkanite_prime_EXPORTS)
 #  define VP_INTERFACE __declspec(dllexport)
 # else
 #  define VP_INTERFACE __declspec(dllimport)
@@ -96,10 +96,12 @@ typedef enum {
   VP_TRACE_MODE_NEXT_HIT
 } VPTraceMode;
 
-#ifndef __cplusplus
+#ifdef __cplusplus
 extern "C" {
 #endif
 
+  /*! creates a new context on the given GPU; returns null if there is
+      no such GPU */
   VP_API VPContext vpContextCreate(/*! which GPU to use, '0' being the first
                                        *  GPU, '1' the second, etc. '-1' means
                                        *  'use host CPU only' */
@@ -142,6 +144,9 @@ extern "C" {
   VPGroup vpGroupCreate(VPContext _context,
                           VPGeom *geoms,
                           int numGeoms);
+  /*! creates a model with the given groups as instances; 'xfms' has one
+      transform for each of these, or can be null if all instances
+      should use an identity transform */
   VP_API
   VPModel vpModelCreate(VPContext    context,
                         VPGroup     *groups,
@@ -177,6 +182,6 @@ extern "C" {
 
   VP_API void *vpMalloc(VPContext _context,
                         size_t size);
-#ifndef __cplusplus
+#ifdef __cplusplus
 }
 #endif

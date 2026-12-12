@@ -6,6 +6,17 @@
 
 using namespace vp;
 
+static_assert(sizeof(PrimeRay) == sizeof(VPRay),
+              "host and device ray layouts must match");
+static_assert(sizeof(PrimeHit) == sizeof(VPHit)
+              && offsetof(PrimeHit,geomID) == offsetof(VPHit,geomDataValue)
+              && offsetof(PrimeHit,primID) == offsetof(VPHit,primID)
+              && offsetof(PrimeHit,instID) == offsetof(VPHit,instID)
+              && offsetof(PrimeHit,t)      == offsetof(VPHit,t)
+              && offsetof(PrimeHit,u)      == offsetof(VPHit,u)
+              && offsetof(PrimeHit,v)      == offsetof(VPHit,v),
+              "host and device hit layouts must match");
+
 #define WARN_MISSING() std::cout << "#vp: not-yet-implemented function " << __PRETTY_FUNCTION__ << std::endl;
 
 VP_API
@@ -14,7 +25,12 @@ VPContext vpContextCreate(/*! which GPU to use, '0' being the first
                            *  'use host CPU only' */
                           int32_t gpuToUse)
 {
-  return (VPContext)new Context(gpuToUse);
+  try {
+    return (VPContext)new Context(gpuToUse);
+  } catch (std::exception &e) {
+    std::cerr << "#vp: could not create context: " << e.what() << std::endl;
+    return (VPContext)0;
+  }
 }
 
 VP_API
@@ -77,7 +93,7 @@ VPModel vpModelCreate(VPContext    _context,
     groups.push_back(group);
   }
   return (VPModel)context->createModel
-    (groups,(float*)xfms);
+    (groups,xfms);
 }
 
 VP_API

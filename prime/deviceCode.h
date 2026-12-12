@@ -25,19 +25,21 @@ struct PrimeRay {
   float  tMax;
 };
 
+/*! HAS to match VPHit in prime.h */
 struct PrimeHit {
+  uint64_t geomID;
   int primID;
-  int geomID;
   int instID;
   float t;
   float u;
   float v;
+  int _pad;
 };
 
 /* variables for the triangle mesh geometry */
 struct TrianglesGeomData
 {
-  uint32_t geomID;
+  uint64_t geomID;
 };
 
 /* variables for the miss program */

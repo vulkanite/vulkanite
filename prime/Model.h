@@ -10,7 +10,7 @@ namespace vp {
   struct Model {
     Model(Context *context,
           const std::vector<Group *> &groups,
-          const float *xfms);
+          const VPTransform *xfms);
     Context *const context;
     VKNAccel vkn = 0;
   };

@@ -7,6 +7,8 @@
 
 namespace vkn {
     
+  VkFormat toVulkan(VKNTexelFormat texelFormat);
+
   struct Image : public Object {
     typedef std::shared_ptr<Image> SP;
     Image(Context *context,
@@ -19,12 +21,12 @@ namespace vkn {
     VkDescriptorImageInfo getDescriptorInfo();
     
     VkImage handle = 0;
-    int size[2] = {0,0};
+    const int size[2];
     VkImageView imageView = VK_NULL_HANDLE;
     VkImageLayout layout = VK_IMAGE_LAYOUT_GENERAL;
     VkDeviceMemory imageMemory = 0;
     
-    VKNTexelFormat texelFormat;
+    const VKNTexelFormat texelFormat;
     const int ID;
   };
 

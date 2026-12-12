@@ -79,14 +79,6 @@ namespace vkn {
       instanceCreateInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
       instanceCreateInfo.pApplicationInfo = &appInfo;
       
-      const char* layerNames[1] = {"VK_LAYER_KHRONOS_validation"};
-      instanceCreateInfo.ppEnabledLayerNames = &layerNames[0];
-      instanceCreateInfo.enabledLayerCount = 1;
-#if VKN_VALIDATION_ENABLED
-      instanceCreateInfo.pNext = &validationFeatures;
-#else
-      instanceCreateInfo.pNext = validationFeatures.pNext;
-#endif
       instanceCreateInfo.enabledExtensionCount = (uint32_t) instanceExtensions.size();
       instanceCreateInfo.ppEnabledExtensionNames = instanceExtensions.data();
 
@@ -103,15 +95,19 @@ namespace vkn {
         = static_cast<uint32_t>(extensions.size());
       instanceCreateInfo.ppEnabledExtensionNames
         = extensions.data();
-      for (int attempt=0;attempt<2;attempt++) {
+      // attempt 0 is with validation layer, attempt 1 is without
+      const int firstAttempt = VKN_VALIDATION_ENABLED ? 0 : 1;
+      for (int attempt=firstAttempt;attempt<2;attempt++) {
         static const char *layers[] =
           {"VK_LAYER_KHRONOS_validation"};
         if (attempt == 0) {
           instanceCreateInfo.enabledLayerCount   = 1;
           instanceCreateInfo.ppEnabledLayerNames = layers;
+          instanceCreateInfo.pNext = &validationFeatures;
         } else {
           instanceCreateInfo.enabledLayerCount   = 0;
           instanceCreateInfo.ppEnabledLayerNames = nullptr;
+          instanceCreateInfo.pNext = nullptr;
         }
         VkResult rc = vkCreateInstance(&instanceCreateInfo, allocationCallbacks, &handle);
         if (rc == VK_SUCCESS) break;

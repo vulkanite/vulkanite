@@ -11,9 +11,9 @@
 #endif
 
 
-#define VULKANITE_VERSION_MAJOR @VULKANITE_VERSION_MAJOR@
-#define VULKANITE_VERSION_MINOR @VULKANITE_VERSION_MINOR@
-#define VULKANITE_VERSION_PATCH @VULKANITE_VERSION_PATCH@
+#define VULKANITE_VERSION_MAJOR @VKN_VERSION_MAJOR@
+#define VULKANITE_VERSION_MINOR @VKN_VERSION_MINOR@
+#define VULKANITE_VERSION_PATCH @VKN_VERSION_PATCH@
 
 #cmakedefine01 VKN_VALIDATION_ENABLED
 
@@ -157,6 +157,12 @@ vknTextureObject_t vknSamplerGetObject(VKNSampler sampler);
 
 
 
+/*! creates a sampler for the given image. 'borderColorRGBA' is only
+    used for VKN_SAMPLER_BORDER address modes; null means opaque
+    black, and devices without support for custom border colors use
+    the closest of transparent black, opaque black, or opaque
+    white. 'unnormalizedCoords' requires CLAMP or BORDER address
+    modes. */
 VKN_API VKNSampler
 vknSampler2DCreate(VKNImage image,
                    VKNSamplerFilterMode filterMode VKN_IF_CPP
@@ -258,6 +264,9 @@ VKN_API
 void vknGeomSetPrimCount(VKNGeom userGeom, int primCount);
 
 
+/*! launches the given raygen program. 'mp' is the miss program that
+    device-side vkn::traceRay() will use; if null this will be the
+    first one that was created. */
 VKN_API
 void vknRayGenLaunch2D(VKNRayGen rg,
                        VKNMissProg mp,

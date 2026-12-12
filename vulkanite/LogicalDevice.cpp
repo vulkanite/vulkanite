@@ -139,6 +139,19 @@ namespace vkn {
     deviceVulkan11Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
     deviceVulkan11Features.pNext = &deviceVulkan12Features;    
 
+    // optional, so only ask for this if it is actually supported
+    VkPhysicalDeviceCustomBorderColorFeaturesEXT customBorderColorFeatures{};
+    customBorderColorFeatures.sType
+      = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_CUSTOM_BORDER_COLOR_FEATURES_EXT;
+    const bool hasCustomBorderColorExt
+      = physicalDevice->hasExtensions({VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME});
+    if (hasCustomBorderColorExt) {
+      enabledDeviceExtensions.push_back
+        (VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME);
+      customBorderColorFeatures.pNext = deviceVulkan11Features.pNext;
+      deviceVulkan11Features.pNext = &customBorderColorFeatures;
+    }
+
     VkPhysicalDeviceFeatures2 deviceFeatures2;
     deviceFeatures2 = {};
     deviceFeatures2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
@@ -152,6 +165,8 @@ namespace vkn {
 
     // vkGetPhysicalDeviceFeatures(physicalDevice->handle, &deviceFeatures);
     vkGetPhysicalDeviceFeatures2(physicalDevice->handle, &deviceFeatures2);
+    canDoCustomBorderColors
+      = hasCustomBorderColorExt && customBorderColorFeatures.customBorderColors;
       
     VkDeviceCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;

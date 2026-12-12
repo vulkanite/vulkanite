@@ -394,6 +394,11 @@ vknImageGetIndex(VKNImage image)
     try {
       DriverInstance::SP di
         = std::make_shared<DriverInstance>(requestedTypes);
+      if (di->devices.empty()) {
+        std::cout << "#vkn: could not find any ray tracing capable device "
+                  << "of the requested type(s)" << std::endl;
+        return (VKNDriverInstance)0;
+      }
       // creation was a success - make sure the object doesn't die by
       // itself, and return it.
       di->createSelfReference();

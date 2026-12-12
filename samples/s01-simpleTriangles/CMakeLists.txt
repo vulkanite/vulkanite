@@ -14,4 +14,4 @@ target_link_libraries(s01-simpleTriangles
   vulkanite::vulkanite
   vulkanite-samples-config
 )
-add_test(s01-simpleTriangles ${CMAKE_BINARY_DIR}/s01-simpleTriangles)
+add_test(NAME s01-simpleTriangles COMMAND s01-simpleTriangles)

@@ -2,15 +2,16 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "deviceCode.h"
 
-#define INT_MAX ((int32_t)0x7fffffff)
+#define INT_MAX     ((int32_t)0x7fffffff)
+#define NO_GEOM     (~(uint64_t)0)
 
 [[vk::push_constant]] PushConstants pc;
 
 struct HitRef {
-  int   primID;
-  int   geomID;
-  int   instID;
-  float t;
+  int      primID;
+  uint64_t geomID;
+  int      instID;
+  float    t;
 };
 
 bool less(HitRef a, HitRef b)
@@ -117,10 +118,12 @@ void traceRays(uniform RayGenData self)
     ray.tMin          = in_ray.tMin;
     prd.hurdle.t      = in_ray.tMin;
     prd.hurdle.primID = INT_MAX;
-    prd.hurdle.geomID = INT_MAX;
+    prd.hurdle.geomID = NO_GEOM;
     prd.hurdle.instID = INT_MAX;
   } else {
     PrimeHit prev_hit = self.hits[rayID];
+    // no more hits after a miss
+    if (prev_hit.primID < 0) return;
     // last hit become new hurdle
     prd.hurdle.t      = prev_hit.t;
     prd.hurdle.primID = prev_hit.primID;
@@ -132,19 +135,22 @@ void traceRays(uniform RayGenData self)
   
   prd.closestSoFar.hit.t      = in_ray.tMax;
   prd.closestSoFar.hit.primID = INT_MAX;
-  prd.closestSoFar.hit.geomID = INT_MAX;
+  prd.closestSoFar.hit.geomID = NO_GEOM;
   prd.closestSoFar.hit.instID = INT_MAX;
+  prd.closestSoFar.uv         = float2(0.f);
   
   traceRay(self.world,
            ray,
            prd);
-  self.hits[rayID].primID = prd.closestSoFar.hit.primID;
-  self.hits[rayID].instID = prd.closestSoFar.hit.instID;
-  self.hits[rayID].geomID = prd.closestSoFar.hit.geomID;
-  self.hits[rayID].t      = prd.closestSoFar.hit.t;
-  self.hits[rayID].u      = prd.closestSoFar.uv.x;
-  self.hits[rayID].v      = prd.closestSoFar.uv.y;
-  
-  self.hits[rayID] = self.hits[rayID];
-}
 
+  const bool hadHit = prd.closestSoFar.hit.primID != INT_MAX;
+  PrimeHit hit;
+  hit.geomID = prd.closestSoFar.hit.geomID;
+  hit.primID = hadHit ? prd.closestSoFar.hit.primID : -1;
+  hit.instID = hadHit ? prd.closestSoFar.hit.instID : -1;
+  hit.t      = prd.closestSoFar.hit.t;
+  hit.u      = prd.closestSoFar.uv.x;
+  hit.v      = prd.closestSoFar.uv.y;
+  hit._pad   = 0;
+  self.hits[rayID] = hit;
+}

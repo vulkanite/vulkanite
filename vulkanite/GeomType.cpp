@@ -25,7 +25,7 @@ namespace vkn {
                                const std::string &entryPoint)
   {
     boundsKernel = std::make_shared<Compute>
-      (shaderModule,entryPoint,dataSize);
+      (shaderModule,entryPoint,sizeof(VKNBoundsKernelArgs));
   }
   
   void GeomType::setIS(ShaderModule *shaderModule,

@@ -17,106 +17,45 @@ namespace vkn {
   struct DescStuff<VkSampler> {
     static VkDescriptorType descriptorType()
     { return VK_DESCRIPTOR_TYPE_SAMPLER; }
-    static std::string typeName() { return "Sampler"; };
-    typedef VkDescriptorImageInfo VkDescriptorInfoT;
   };
   template<>
   struct DescStuff<VkImage> {
     static VkDescriptorType descriptorType()
     { return VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE ; }
-    static std::string typeName() { return "Image"; };
-    typedef VkDescriptorImageInfo VkDescriptorInfoT;
   };
 
   template<typename VkHandle, typename Type>
   DSHelper<VkHandle,Type>::DSHelper(Context *context)
-    : context(context),
-      pool(context->device,DescStuff<VkHandle>::descriptorType()),
-      layout(context->device),
-      descriptorSet(context->device)
+    : table(context->device,DescStuff<VkHandle>::descriptorType()),
+      context(context)
   {}
     
   template<typename VkHandle, typename Type>
-  void DSHelper<VkHandle,Type>::update()
-  {}
+  bool DSHelper<VkHandle,Type>::update(DescriptorTable &table, bool canResize)
+  {
+    std::vector<VkDescriptorImageInfo> infos;
+    for (auto object : objects.data) {
+      // slots of released objects refer to the default object (which
+      // always has ID 0), so all descriptors are always valid
+      if (!object) object = objects.data[0];
+      assert(object);
+      infos.push_back(object->getDescriptorInfo());
+    }
+    return table.update(infos,version,canResize);
+  }
 
   template<typename VkHandle, typename Type>
   int  DSHelper<VkHandle,Type>::insert(Type *t)
   {
-    dirty = true;
+    ++version;
     return objects.track(t);
-  }
-  
-  template<typename VkHandle, typename Type>
-  void DSHelper<VkHandle,Type>::createLayout()
-  {
-    std::vector<VkDescriptorSetLayoutBinding> bindings = {
-      {0, DescStuff<VkHandle>::descriptorType(),
-       (uint32_t)std::max((size_t)1,objects.data.size()),
-       VK_SHADER_STAGE_CLOSEST_HIT_BIT_KHR
-       | VK_SHADER_STAGE_ANY_HIT_BIT_KHR
-       | VK_SHADER_STAGE_INTERSECTION_BIT_KHR
-       | VK_SHADER_STAGE_MISS_BIT_KHR
-       | VK_SHADER_STAGE_COMPUTE_BIT
-       | VK_SHADER_STAGE_RAYGEN_BIT_KHR,
-       nullptr}
-    };
-    layout.create(bindings);
-  }
-
-  template<typename VkHandle, typename Type>
-  std::string DSHelper<VkHandle,Type>::toString()
-  { return "DSHelper<"+DescStuff<VkHandle>::typeName()+">"; };
-  
-  template<typename VkHandle, typename Type>
-  void DSHelper<VkHandle,Type>::createDS()
-  {
-    if (dsSize != objects.data.size()) {
-      destroy();
-      pool.create(objects.data.size());
-      descriptorSet.create(pool,layout);
-
-      using InfoT = VkDescriptorImageInfo;
-      std::vector<InfoT> descriptorInfos(objects.data.size());
-      for (int i=0;i<objects.data.size();i++)
-        if (objects.data[i]) {
-          descriptorInfos[i] = objects.data[i]->getDescriptorInfo();
-        } else {
-          descriptorInfos[i] = {};
-        }
-      
-      VkWriteDescriptorSet writeDescriptorSet;
-      writeDescriptorSet = {};
-      writeDescriptorSet.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-      writeDescriptorSet.dstBinding = 0;
-      writeDescriptorSet.dstArrayElement = 0;
-      writeDescriptorSet.descriptorType
-        = DescStuff<VkHandle>::descriptorType();
-      writeDescriptorSet.descriptorCount = (int)objects.data.size();
-      // one UBO per descriptor here
-      // if (DSHelper<VkHandle>::is_image) {
-      writeDescriptorSet.pImageInfo = descriptorInfos.data();
-      // } else {
-      // }
-      // writeDescriptorSet.pBufferInfo = bufferInfos.data();//&uniformBufferDescriptor;
-      // writeDescriptorSet.pImageInfo = 0;
-      writeDescriptorSet.dstSet = descriptorSet.handle;//computeRecordDescriptorSet;
-      
-      // We'll write these descriptors now, but the actual
-      // recordBuffer will be written to later.
-      auto device = context->device;
-      vkUpdateDescriptorSets(device->handle, 1,
-                             &writeDescriptorSet, 0, nullptr);
-
-      
-    } else
-      std::cout << "<EMPTY> descriptor set!?" << std::endl;
   }
   
   template<typename VkHandle, typename Type>
   void DSHelper<VkHandle,Type>::remove(int ID)
   {
     objects.forget(ID);
+    ++version;
   }
     
   template struct DSHelper<VkSampler,Sampler>;
@@ -367,18 +306,15 @@ namespace vkn {
       | VK_SHADER_STAGE_COMPUTE_BIT
       ;
 
-    // PRINT(samplers.layout.handle);
-    samplers.createLayout();
-    samplers.createDS();
-    image2Ds.createLayout();
-    image2Ds.createDS();
+    samplers.update(samplers.table,/*canResize*/true);
+    image2Ds.update(image2Ds.table,/*canResize*/true);
 
     std::vector<VkDescriptorSetLayout> dsLayouts =
       {
        // /* not actually using this one, but VK wants something valid...*/,
         rayGenDescriptorSetLayout,
-        samplers.layout.handle,
-        image2Ds.layout.handle
+        samplers.table.layout.handle,
+        image2Ds.table.layout.handle
        // samplerDescriptorSetLayout,
        // texture1DDescriptorSetLayout,
        // texture2DDescriptorSetLayout,

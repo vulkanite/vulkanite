@@ -13,13 +13,13 @@ namespace vp {
     Context(int32_t gpuID);
 
     Group *createGroup(const std::vector<Mesh *> &meshes);
-    Mesh *createMesh(uint32_t geomID,
+    Mesh *createMesh(uint64_t geomID,
                      const float3 *vertices,
                      int numVertices,
                      const int3 *indices,
                      int numIndices);
     Model *createModel(const std::vector<Group *> &groups,
-                       const float *xfms);
+                       const VPTransform *xfms);
     
     /*! which GPU to use, '0' being the first
      *  GPU, '1' the second, etc. '-1' means

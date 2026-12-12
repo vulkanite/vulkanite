@@ -69,6 +69,10 @@ int main(int ac, char **av)
 
   // create a context on the first device:
   VKNDriverInstance vkn = vknInitialize(VKN_DEVICE_TYPE_DEFAULT);
+  if (!vkn) {
+    std::cerr << "could not find a ray tracing capable vulkan device" << std::endl;
+    return 1;
+  }
   VKNContext context = vknContextCreate(vknDeviceGet(vkn,0),sizeof(dummy));
   VKNShaderModule module = vknShaderModuleCreate(context,
                                                  s02_embedded_spirv.data(),

@@ -105,12 +105,10 @@ namespace vkn {
        , nullptr}
     };
 
-    static bool created = false;
-    if (!created) {
+    if (uniformBuffersDS.handle == VK_NULL_HANDLE) {
       uniformBuffersPool.create((int)bindings.size());
       uniformBuffersLayout.create(bindings);
       uniformBuffersDS.create(uniformBuffersPool,uniformBuffersLayout);
-      created = true;
     }
 
   }
@@ -369,7 +367,10 @@ namespace vkn {
     VK_CALL(BeginCommandBuffer(device->commandBuffer, &cmdBufBI),
             "error beginning cmd buffer for raygen launch");
 
-    rtPipeline.samplers.update();
+    // pick up samplers/images that got replaced since the pipeline got
+    // built. (if their _number_ grew the app has to re-build the pipeline)
+    rtPipeline.samplers.update(rtPipeline.samplers.table,/*canResize*/false);
+    rtPipeline.image2Ds.update(rtPipeline.image2Ds.table,/*canResize*/false);
     
     if (uniformBuffersDS.handle == 0) {
       // std::cout << "NULL uniform buffer desc ... rebuilding descriptors...." << std::endl;
@@ -377,8 +378,8 @@ namespace vkn {
     }
     std::vector<VkDescriptorSet> descriptorSets = {
       uniformBuffersDS.handle,
-      rtPipeline.samplers.descriptorSet.handle,
-      rtPipeline.image2Ds.descriptorSet.handle
+      rtPipeline.samplers.table.descriptorSet.handle,
+      rtPipeline.image2Ds.table.descriptorSet.handle
     };
     vkCmdBindDescriptorSets(device->commandBuffer,
                             VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR,
@@ -406,9 +407,25 @@ namespace vkn {
     assert(device);
     assert(device->commandBuffer);
 
+    // vulkan always runs the first raygen record in the table it is
+    // given (and requires size==stride), so pass only the one we want:
+    assert(rg);
+    VkStridedDeviceAddressRegionKHR rayGenRecord = sbt.rayGensTable;
+    rayGenRecord.deviceAddress += rg->sbtIndex * sbt.rayGensTable.stride;
+    rayGenRecord.size           = sbt.rayGensTable.stride;
+
+    // have the miss table start at the requested miss program, so this
+    // is what 'miss index 0' refers to.
+    VkStridedDeviceAddressRegionKHR missRecords = sbt.missProgsTable;
+    if (mp) {
+      const VkDeviceSize offset = mp->sbtIndex * sbt.missProgsTable.stride;
+      missRecords.deviceAddress += offset;
+      missRecords.size          -= offset;
+    }
+
     device->vkCmdTraceRays(device->commandBuffer,
-                           &sbt.rayGensTable,
-                           &sbt.missProgsTable,
+                           &rayGenRecord,
+                           &missRecords,
                            &sbt.hitGroupsTable,
                            &sbt.callablesTable,
                            dims_x, dims_y, dims_z);
@@ -497,6 +514,14 @@ namespace vkn {
                                     const float *borderColorRGBA,
                                     bool unnormalizedCoords)
   {
+    auto worksWithUnnormalized = [](VKNSamplerAddressMode mode)
+    { return mode == VKN_SAMPLER_CLAMP || mode == VKN_SAMPLER_BORDER; };
+    if (unnormalizedCoords &&
+        !(worksWithUnnormalized(addressMode_x) &&
+          worksWithUnnormalized(addressMode_y)))
+      throw std::runtime_error
+        ("unnormalized coordinates require CLAMP or BORDER address modes");
+
     Image::SP image = _image->asSP<Image>();
     Sampler::SP sampler
       = std::make_shared<Sampler>(this,image,
