@@ -334,10 +334,11 @@ namespace vkn {
   
 
   VKNBuffer Context::createDeviceBuffer(size_t numBytes,
-                                        const void *initData)
+                                        const void *initData,
+                                        DeviceBuffer::MemoryKind memoryKind)
   {
     DeviceBuffer::SP buf
-      = std::make_shared<DeviceBuffer>(this,numBytes);
+      = std::make_shared<DeviceBuffer>(this,numBytes,0,memoryKind);
     if (initData) 
       buf->upload(initData);
 

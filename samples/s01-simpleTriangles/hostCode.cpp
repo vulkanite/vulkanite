@@ -154,7 +154,7 @@ int main(int ac, char **av)
 
   // frame buffer:
   VKNBuffer frameBuffer
-    = vknDeviceBufferCreate(context,sizeof(int)*fbSize.x*fbSize.y,nullptr);
+    = vknHostPinnedBufferCreate(context,sizeof(int)*fbSize.x*fbSize.y,nullptr);
   rgData.fbPtr = (uint32_t*)vknBufferGetPointer(frameBuffer);
   rgData.fbSize = fbSize;
 

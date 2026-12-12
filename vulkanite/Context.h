@@ -84,7 +84,9 @@ namespace vkn {
     ShaderModule *createShaderModule(const std::vector<uint8_t> &moduleData);
 
     VKNBuffer createDeviceBuffer(size_t numBytes,
-                                 const void *initData);
+                                 const void *initData,
+                                 DeviceBuffer::MemoryKind memoryKind
+                                 = DeviceBuffer::DEVICE_MEMORY);
     VKNRayGen createRayGen(ShaderModule *shaderModule,
                            const char *entryPoint,
                            size_t sbtSize);
