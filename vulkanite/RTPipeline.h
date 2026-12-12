@@ -129,10 +129,6 @@ namespace vkn {
                         std::vector<VkRayTracingShaderGroupCreateInfoKHR> &shaderGroups);
     VkPhysicalDeviceRayTracingPipelinePropertiesKHR properties;
     std::vector<uint8_t> shaderHandleStorage;
-    /*! for now, hardcoded - should eventually be set to whatever
-      max data size of any push constant type has been created */
-    int maxPushConstantSize = 128;
-      
     VkPipelineLayout layout = VK_NULL_HANDLE;
     VkPipeline       pipeline = VK_NULL_HANDLE;
     VkDescriptorSetLayout rayGenDescriptorSetLayout = VK_NULL_HANDLE;

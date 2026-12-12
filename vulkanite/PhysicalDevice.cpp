@@ -30,6 +30,7 @@ namespace vkn {
     //    this->accelAlignment = accelProps.
     name = std::string(properties.deviceName);
 
+    this->maxPushConstantsSize = properties.limits.maxPushConstantsSize;
     this->accelAlignment
       = accelProps.minAccelerationStructureScratchOffsetAlignment;
   
@@ -121,24 +122,25 @@ namespace vkn {
       if ((typeBits & 1) == 1) {
         if ((memoryProperties.memoryTypes[i].propertyFlags & properties)
             == properties) {
-          // if (memTypeFound) {
-          //   *memTypeFound = true;
-          // }
           return i;
         }
       }
       typeBits >>= 1;
     }
     
-    // if (memTypeFound) {
-    //   *memTypeFound = false;
-    return 0;
-    // } else {
-    //   LOG_ERROR("Could not find a matching memory type");
-    // }
-    // return -1;
+    throw std::runtime_error
+      ("device has no memory type with the required properties");
   }
   
+
+  void PhysicalDevice::checkPushConstantsSize(size_t size) const
+  {
+    if (size > maxPushConstantsSize)
+      throw std::runtime_error
+        ("push constants of "+std::to_string(size)
+         +" bytes requested, but device '"+name+"' supports at most "
+         +std::to_string(maxPushConstantsSize));
+  }
 
   bool PhysicalDevice::hasExtensions
   (const std::vector<const char *> &listOfExtensions) const

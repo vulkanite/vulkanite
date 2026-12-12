@@ -20,6 +20,7 @@
 #include <string>
 #include <algorithm>
 #include <sstream>
+#include <stdexcept>
 #ifdef __GNUC__
 #include <execinfo.h>
 #include <sys/time.h>
@@ -48,10 +49,6 @@
 #ifdef max
 #undef max
 #endif
-#endif
-
-#if !defined(WIN32)
-#include <signal.h>
 #endif
 
 #if defined(_MSC_VER)
@@ -129,15 +126,11 @@ namespace detail {
 #ifdef WIN32
     if (IsDebuggerPresent())
       DebugBreak();
-    else
-      throw std::runtime_error(str);
-#else
-#ifndef NDEBUG
+#elif !defined(NDEBUG)
     std::string bt = ::detail::backtrace();
     fprintf(stderr,"%s\n",bt.c_str());
 #endif
-    raise(SIGINT);
-#endif
+    throw std::runtime_error(str);
   }
 }
 

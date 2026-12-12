@@ -103,8 +103,12 @@ namespace vkn {
       VK_KHR_SPIRV_1_4_EXTENSION_NAME,
       VK_KHR_VULKAN_MEMORY_MODEL_EXTENSION_NAME,
       VK_KHR_SHADER_FLOAT_CONTROLS_EXTENSION_NAME,
-      VK_KHR_RAY_QUERY_EXTENSION_NAME,
     };
+
+    // optional; only needed for device code that uses inline ray queries
+    const bool hasRayQuery = physicalDevice->canDoInlineRayQueries();
+    if (hasRayQuery)
+      enabledDeviceExtensions.push_back(VK_KHR_RAY_QUERY_EXTENSION_NAME);
 
     if (needSER)
       enabledDeviceExtensions.push_back
@@ -132,7 +136,8 @@ namespace vkn {
     VkPhysicalDeviceVulkan12Features deviceVulkan12Features;
     deviceVulkan12Features = {};
     deviceVulkan12Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-    deviceVulkan12Features.pNext = &rtQueryFeatures;
+    deviceVulkan12Features.pNext
+      = hasRayQuery ? (void*)&rtQueryFeatures : (void*)&rtPipelineFeatures;
 
     VkPhysicalDeviceVulkan11Features deviceVulkan11Features;
     deviceVulkan11Features = {};

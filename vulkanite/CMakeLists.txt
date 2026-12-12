@@ -6,7 +6,9 @@
 
 include(cmake/vulkanite_embed_devicecode.cmake)
 
-option(VKN_VALIDATION_ENABLED "Enable Validation Layer?" ON)
+# the layer can also be requested at runtime, by setting the environment
+# variable VKN_VALIDATION=1 (or =0 to turn it off again)
+option(VKN_VALIDATION_ENABLED "Enable Validation Layer by default?" OFF)
 configure_file(
   ${PROJECT_SOURCE_DIR}/vulkanite/include/vulkanite/vulkanite.h
   ${CMAKE_CURRENT_BINARY_DIR}/include/vulkanite/vulkanite.h
@@ -89,7 +91,6 @@ set(VULKANITE_FILES
   vkn-common.h
   vkn-common.cpp
   
-  vulkanite.cpp
   vulkanite.cpp
 )
 

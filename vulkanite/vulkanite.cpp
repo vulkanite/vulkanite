@@ -97,10 +97,16 @@ namespace vkn {
     LogicalDevice::SP device
       = ((LogicalDevice *)_device)->shared_from_this();
 
-    Context::SP context
-      = std::make_shared<Context>(device,pushConstantsSize);
-    context->selfReference = context;
-    return (VKNContext)context.get();
+    try {
+      device->physicalDevice->checkPushConstantsSize(pushConstantsSize);
+      Context::SP context
+        = std::make_shared<Context>(device,pushConstantsSize);
+      context->selfReference = context;
+      return (VKNContext)context.get();
+    } catch (std::exception &e) {
+      std::cout << "#vkn:  exception in vknContextCreate(): " << e.what() << std::endl;
+      return (VKNContext)0;
+    }
   }
 
   VKN_API

@@ -29,7 +29,7 @@ namespace vkn {
     
     VkSampler handle = 0;
     Image::SP image;
-    const int ID;
+    int ID = -1;
   };
 
 } // ::vkn

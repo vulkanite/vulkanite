@@ -171,11 +171,13 @@ namespace vkn {
     // ====================== alloc buffers ======================
     int numRayGens = pipeline->rayGens.elements.size();
     rayGenRecordsBuffer
-      = std::make_shared<DeviceBuffer>(this,numRayGens*rayGenRecordSize);
+      = std::make_shared<DeviceBuffer>(this,numRayGens*rayGenRecordSize,
+                                       sbtAlignment);
     
     int numMissProgs = pipeline->missProgs.elements.size();
     missProgRecordsBuffer
-      = std::make_shared<DeviceBuffer>(this,numMissProgs*missProgRecordSize);
+      = std::make_shared<DeviceBuffer>(this,numMissProgs*missProgRecordSize,
+                                       sbtAlignment);
     
     int numHitGroups = sbtRangeAllocator.maxAllocedID;
     if (numHitGroups == 0) {
@@ -184,7 +186,8 @@ namespace vkn {
     }
     
     hitGroupRecordsBuffer
-      = std::make_shared<DeviceBuffer>(this,numHitGroups*hitGroupRecordSize);
+      = std::make_shared<DeviceBuffer>(this,numHitGroups*hitGroupRecordSize,
+                                       sbtAlignment);
 
     // ====================== write buffers ======================
     { // ----------- raygen -----------
@@ -270,6 +273,8 @@ namespace vkn {
                                   const char *entryPoint,
                                   size_t sbtSize)
   {
+    // compute kernels pass their args as push constants
+    device->physicalDevice->checkPushConstantsSize(sbtSize);
     Compute::SP rg
       = std::make_shared<Compute>(shaderModule,entryPoint,sbtSize);
     return (VKNCompute)addAppRef(rg);

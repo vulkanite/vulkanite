@@ -292,8 +292,10 @@ namespace vkn {
     std::cout << "#vkn: ray gen descriptor set layout created" << std::endl;
     assert(rayGenDescriptorSetLayout);
 
-    static VkPushConstantRange pushConstantRange = {};
-    pushConstantRange.size   = maxPushConstantSize;
+    VkPushConstantRange pushConstantRange = {};
+    // 128 is what every device is guaranteed to support
+    pushConstantRange.size
+      = (uint32_t)std::max(context->pushConstantsSize,(size_t)128);
 
     pushConstantRange.offset = 0;
     pushConstantRange.stageFlags

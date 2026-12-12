@@ -211,6 +211,9 @@ VKN_API const char *vknDeviceName(VKNDevice device);
 
 
 
+/*! creates a new context on the given device. Returns null if that
+    fails, eg, if the device does not support push constants of the
+    given size (vulkan only guarantees 128 bytes) */
 VKN_API
 VKNContext vknContextCreate(VKNDevice device, size_t sizeOfPushConstants);
 

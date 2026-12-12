@@ -118,6 +118,15 @@ context is for exactly one GPU. You can still have multiple such
 contexts in the same application, but these have to be managed
 manually by the application.
 
+## Validation Layer
+
+The Vulkan validation layer is off by default. To use it (and to see
+the output of `printf`s in device code), install the layer and run the
+application with the environment variable `VKN_VALIDATION=1`; messages
+are then printed to the terminal. Building with
+`-DVKN_VALIDATION_ENABLED=ON` turns it on by default, in which case
+`VKN_VALIDATION=0` turns it off again.
+
 ## Kudos
 
 - this project is largely inspired by, and has stolen lots of pieces

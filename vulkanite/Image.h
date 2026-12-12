@@ -27,7 +27,11 @@ namespace vkn {
     VkDeviceMemory imageMemory = 0;
     
     const VKNTexelFormat texelFormat;
-    const int ID;
+    int ID = -1;
+
+  private:
+    void create(const void *texels);
+    void destroy();
   };
 
 } // ::vkn

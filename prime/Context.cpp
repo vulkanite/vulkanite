@@ -24,6 +24,10 @@ namespace vp {
     VKNDevice device
       = vknDeviceGet(driver,gpuID);
     this->vkn = vknContextCreate(device,sizeof(PushConstants));
+    if (!this->vkn) {
+      vknTerminate(driver);
+      throw std::runtime_error("could not create vulkanite context");
+    }
     VKNShaderModule sm
       = vknShaderModuleCreate(vkn,
                               vkprime_embedded_spirv.data(),

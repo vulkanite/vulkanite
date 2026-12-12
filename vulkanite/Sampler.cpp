@@ -47,8 +47,7 @@ namespace vkn {
             const float *borderColorRGBA,
             bool unnormalizedCoords)
     : Object(context),
-      image(image),
-      ID(context->rtPipeline.samplers.insert(this))
+      image(image)
   {
     auto device = context->device;
     
@@ -93,6 +92,8 @@ namespace vkn {
     VK_CALL(CreateSampler(device->handle, &samplerInfo,
                             nullptr, &this->handle),
             "could not create sampler");
+    // last, so we don't get tracked if any of the above throws
+    ID = context->rtPipeline.samplers.insert(this);
   }
   
   Sampler::~Sampler()

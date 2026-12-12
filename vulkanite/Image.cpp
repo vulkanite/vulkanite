@@ -54,9 +54,22 @@ namespace vkn {
                const void *texels)
     : Object(context),
       size{nx,ny},
-      texelFormat(texelFormat),
-      ID(context->rtPipeline.image2Ds.insert(this))
+      texelFormat(texelFormat)
   {
+    try {
+      create(texels);
+    } catch (...) {
+      destroy();
+      throw;
+    }
+    // last, so we don't get tracked if any of the above throws
+    ID = context->rtPipeline.image2Ds.insert(this);
+  }
+
+  void Image::create(const void *texels)
+  {
+    const int nx = size[0];
+    const int ny = size[1];
     auto device = context->device;
 
     auto aspectFlagBits = VK_IMAGE_ASPECT_COLOR_BIT;
@@ -199,12 +212,16 @@ namespace vkn {
   
   Image::~Image()
   {
+    destroy();
+    context->rtPipeline.image2Ds.remove(this->ID);
+  }
+
+  void Image::destroy()
+  {
     vkDestroyImageView(device->handle,imageView, nullptr);
     vkDestroyImage(device->handle,this->handle, nullptr);
     this->handle = VK_NULL_HANDLE;
     device->freeMemory(imageMemory);
-
-    context->rtPipeline.image2Ds.remove(this->ID);
   }
 
   VkDescriptorImageInfo Image::getDescriptorInfo()

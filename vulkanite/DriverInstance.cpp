@@ -12,9 +12,25 @@ namespace vkn {
                                     const VkDebugUtilsMessengerCallbackDataEXT* pCallbackData,
                                     void*)
   {
+    const bool isValidation
+      = messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT;
+    // the vulkan loader is rather chatty; only want 'info's from the
+    // validation layer (which is where shader printf's come from)
+    if (messageSeverity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT
+        && !isValidation)
+      return VK_FALSE;
+
+    // output of printf's in shaders: pass through as is, which is also
+    // what vknPrintSanitize expects
+    if (pCallbackData->pMessageIdName &&
+        strstr(pCallbackData->pMessageIdName,"DEBUG-PRINTF")) {
+      printf("%s\n", pCallbackData->pMessage);
+      return VK_FALSE;
+    }
+
     auto ms = toString(messageSeverity);
     auto mt = toString(messageType);
-    if (messageType & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT) {
+    if (isValidation && pCallbackData->pMessageIdName) {
       printf("VKN [%s: %s] - %s\n%s\n", ms, mt, pCallbackData->pMessageIdName, pCallbackData->pMessage);
     } else {
       printf("VKN [%s: %s]\n%s\n", ms, mt, pCallbackData->pMessage);
@@ -25,14 +41,21 @@ namespace vkn {
     
   
   namespace driver {
+
+    /*! the validation layer is only used if explicitly asked for:
+        either through the VKN_VALIDATION environment variable, or - if
+        that isn't set - by building with VKN_VALIDATION_ENABLED */
+    static bool isValidationRequested()
+    {
+      const char *env = getenv("VKN_VALIDATION");
+      if (env && *env)
+        return std::string(env) != "0";
+      return VKN_VALIDATION_ENABLED;
+    }
     
     Instance::Instance()
     {
-      VkValidationFeatureEnableEXT enabled[]
-        = {VK_VALIDATION_FEATURE_ENABLE_DEBUG_PRINTF_EXT};
-      
-      // validationFeatures.pEnabledValidationFeatures = enabled;
-      // validationFeatures.enabledValidationFeatureCount = 1;
+      const bool validationRequested = isValidationRequested();
 
       VkApplicationInfo appInfo;
       appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
@@ -45,58 +68,46 @@ namespace vkn {
 
       // ==================================================================
       
-#if 1
       VkDebugUtilsMessengerCreateInfoEXT messengerCreateInfo = {};
       messengerCreateInfo.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
-      messengerCreateInfo.pNext = nullptr;
+      // 'info' is what debug printf's in shaders use
       messengerCreateInfo.messageSeverity =
-        // info.debug_message_severity;
-        VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
         VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT |
         VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
         VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT;
       messengerCreateInfo.messageType =
         VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT | 
-        VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT | 
-        VK_DEBUG_UTILS_MESSAGE_TYPE_DEVICE_ADDRESS_BINDING_BIT_EXT;
+        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+        VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
       messengerCreateInfo.pfnUserCallback = default_debug_callback;
-      messengerCreateInfo.pUserData = nullptr;
-#endif
 
-      std::vector<const char *> instanceExtensions;
-      instanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-      
+      VkValidationFeatureEnableEXT enabled[]
+        = {VK_VALIDATION_FEATURE_ENABLE_DEBUG_PRINTF_EXT};
       VkValidationFeaturesEXT validationFeatures
         {VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT};
-      validationFeatures.disabledValidationFeatureCount = 0;
       validationFeatures.enabledValidationFeatureCount = 1;
-      validationFeatures.pDisabledValidationFeatures = nullptr;
       validationFeatures.pEnabledValidationFeatures = enabled;
-      
-      
-      VkInstanceCreateInfo instanceCreateInfo{};
-      instanceCreateInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-      instanceCreateInfo.pApplicationInfo = &appInfo;
-      
-      instanceCreateInfo.enabledExtensionCount = (uint32_t) instanceExtensions.size();
-      instanceCreateInfo.ppEnabledExtensionNames = instanceExtensions.data();
-
-      VkAllocationCallbacks* allocationCallbacks = nullptr;
+      // also report errors in instance creation/destruction itself
+      validationFeatures.pNext = &messengerCreateInfo;
 
       std::vector<const char*> extensions = {
-        VK_EXT_DEBUG_UTILS_EXTENSION_NAME,
         VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME,
         VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME,
       };
-      instanceCreateInfo.flags = (VkInstanceCreateFlags)0;
+      if (validationRequested)
+        extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+
+      VkInstanceCreateInfo instanceCreateInfo{};
+      instanceCreateInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
       instanceCreateInfo.pApplicationInfo = &appInfo;
       instanceCreateInfo.enabledExtensionCount
         = static_cast<uint32_t>(extensions.size());
       instanceCreateInfo.ppEnabledExtensionNames
         = extensions.data();
+
+      VkAllocationCallbacks* allocationCallbacks = nullptr;
       // attempt 0 is with validation layer, attempt 1 is without
-      const int firstAttempt = VKN_VALIDATION_ENABLED ? 0 : 1;
+      const int firstAttempt = validationRequested ? 0 : 1;
       for (int attempt=firstAttempt;attempt<2;attempt++) {
         static const char *layers[] =
           {"VK_LAYER_KHRONOS_validation"};
@@ -118,6 +129,18 @@ namespace vkn {
           throw std::runtime_error("could not create driver instance");
         }
       }
+
+      if (validationRequested) {
+        auto createMessenger = (PFN_vkCreateDebugUtilsMessengerEXT)
+          vkGetInstanceProcAddr(handle,"vkCreateDebugUtilsMessengerEXT");
+        if (!createMessenger ||
+            createMessenger(handle,&messengerCreateInfo,nullptr,
+                            &debugMessenger) != VK_SUCCESS) {
+          debugMessenger = VK_NULL_HANDLE;
+          std::cout << "#vkn: WARNING - could not create debug messenger"
+                    << std::endl;
+        }
+      }
     }
 
     Instance::~Instance()
@@ -125,6 +148,11 @@ namespace vkn {
       std::cout << "#vkn: ================================================================== " << std::endl;
       std::cout << "#vkn: driver instance is dying!" << std::endl;
       std::cout << "#vkn: ================================================================== " << std::endl;
+      if (debugMessenger) {
+        auto destroyMessenger = (PFN_vkDestroyDebugUtilsMessengerEXT)
+          vkGetInstanceProcAddr(handle,"vkDestroyDebugUtilsMessengerEXT");
+        destroyMessenger(handle,debugMessenger,nullptr);
+      }
       vkDestroyInstance(handle, nullptr);
     }
     

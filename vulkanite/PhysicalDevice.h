@@ -37,9 +37,13 @@ namespace vkn {
       reordering (SER) */
     bool canDoSER() const;
     
+    /*! throws an exception if the device cannot do push constants of
+      given size. Vulkan only guarantees 128 bytes */
+    void checkPushConstantsSize(size_t size) const;
+
     // memory type bits is a bitmask and contains one bit set for every
     // supported memory type. Bit i is set if and only if the memory type i in
-    // the memory properties is supported.
+    // the memory properties is supported. Throws if there is no such type.
     uint32_t getMemoryType(uint32_t typeBits,
                            VkMemoryPropertyFlags properties);
     
@@ -52,6 +56,7 @@ namespace vkn {
     std::set<std::string> extensions;
     VkPhysicalDeviceMemoryProperties memoryProperties;
     size_t accelAlignment;
+    size_t maxPushConstantsSize;
     VkInstance getInstanceHandle() const;
     
     /*! the instance we were created under */

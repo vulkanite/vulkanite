@@ -12,6 +12,11 @@ namespace vkn {
       
       /*! the actual vulkan driver instance handle */
       VkInstance handle = 0;
+
+    private:
+      /*! prints validation layer and driver messages; only created if
+          validation was requested */
+      VkDebugUtilsMessengerEXT debugMessenger = VK_NULL_HANDLE;
     };
   } // ::vkn::driver
   

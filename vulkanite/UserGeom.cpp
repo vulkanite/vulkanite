@@ -22,7 +22,6 @@ namespace vkn {
     LOG_CONSTRUCTION(UserAccel,this);
 
     context->rtPipeline.track(this);
-    for (auto geom : geoms) PRINT(geom->primCount);
   }
   
 
@@ -165,8 +164,11 @@ namespace vkn {
       =  asBuildSizeInfo.accelerationStructureSize;
     asCreateInfo.type
       = VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR;
-    device->vkCreateAccelerationStructure
-      (device->getHandle(), &asCreateInfo, nullptr, &handle);
+    VK_DEVICE_CALL(CreateAccelerationStructure(device->getHandle(),
+                                               &asCreateInfo,
+                                               nullptr,
+                                               &handle),
+                   "could not create acceleration structure");
 
 
     // ==================================================================
