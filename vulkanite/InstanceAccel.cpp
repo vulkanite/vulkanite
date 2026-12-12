@@ -86,7 +86,10 @@ namespace vkn {
     VkAccelerationStructureInstanceKHR *instances
       = (VkAccelerationStructureInstanceKHR *)instanceBuffer->map();
     for (int instID=0;instID<numInstances;instID++) {
-      auto instance = instances+instID;
+      // (the mapped buffer is device memory, which is slow to read from;
+      // and writing bit-fields reads, too. so write entire structs)
+      VkAccelerationStructureInstanceKHR hostInstance = {};
+      auto instance = &hostInstance;
       instance->mask = 0xFF;
       instance->instanceCustomIndex = instID;
       instance->instanceShaderBindingTableRecordOffset
@@ -108,6 +111,7 @@ namespace vkn {
         (VKNFloat4x3&)instance->transform
           = hostTransforms[instID];
 
+      instances[instID] = hostInstance;
     }
     instanceBuffer->unmap();
 

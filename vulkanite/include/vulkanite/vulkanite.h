@@ -320,11 +320,24 @@ void vknGeomTypeSetIntersectProg(VKNGeomType gt,
                                  VKNShaderModule shaderModule,
                                  const char *entryPoint);
 
+/*! creates a buffer in device memory. vknBufferMap() works on these, but
+    is only meant for writing: having the host *read* from device memory
+    is very slow. To read back results, use a host pinned buffer. */
 VKN_API
 VKNBuffer vknDeviceBufferCreate(VKNContext ctx,
                                 size_t numBytes,
                                 // may be null:
                                 const void *initData);
+
+/*! creates a buffer in host memory that the device can access, too (it
+    has a device address, just like any other buffer). Slower for the
+    device than a device buffer, but fast for the host to read from;
+    e.g., for frame buffers. */
+VKN_API
+VKNBuffer vknHostPinnedBufferCreate(VKNContext ctx,
+                                    size_t numBytes,
+                                    // may be null:
+                                    const void *initData);
 
 VKN_API
 void *vknBufferGetPointer(VKNBuffer buffer);
