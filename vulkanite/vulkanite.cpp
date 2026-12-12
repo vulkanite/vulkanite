@@ -221,6 +221,20 @@ namespace vkn {
   }
 
   VKN_API
+  VKNBuffer vknHostPinnedBufferCreate(VKNContext _ctx,
+                                      size_t numBytes,
+                                      const void *data)
+  {
+    Context *ctx = (Context *)_ctx;
+    try {
+      return ctx->createDeviceBuffer(numBytes,data,DeviceBuffer::HOST_MEMORY);
+    } catch (std::exception &e) {
+      std::cout << "#vkn:  exception in vknHostPinnedBufferCreate(): " << e.what() << std::endl;
+      return (VKNBuffer)0;
+    }
+  }
+
+  VKN_API
   VKNImage vknImage2DCreate(VKNContext _ctx,
                             VKNTexelFormat texelFormat,
                             uint32_t size_x,

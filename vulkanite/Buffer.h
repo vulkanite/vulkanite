@@ -9,9 +9,23 @@ namespace vkn {
     
   struct DeviceBuffer : public Object {
     typedef std::shared_ptr<DeviceBuffer> SP;
+
+    /*! what memory a buffer lives in. Device and host can access both
+        kinds (map() works for both), they only differ in speed */
+    typedef enum {
+      /*! memory on the device: fast for the device to access, and OK for
+          the host to write to sequentially, but very slow for the host
+          to read from */
+      DEVICE_MEMORY,
+      /*! cached memory on the host: fast for the host, slow for the
+          device. */
+      HOST_MEMORY
+    } MemoryKind;
+
     DeviceBuffer(Context *context,
                  size_t sizeInBytes,
-                 size_t alignment=0);
+                 size_t alignment=0,
+                 MemoryKind memoryKind=DEVICE_MEMORY);
     ~DeviceBuffer() override;
     
     std::string toString() override { return "DeviceBuffer"; }

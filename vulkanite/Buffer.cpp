@@ -41,7 +41,8 @@ namespace vkn {
 
   DeviceBuffer::DeviceBuffer(Context *context,
                              size_t sizeInBytes,
-                             size_t align)
+                             size_t align,
+                             MemoryKind memoryKind)
     : Object(context),
       device(context->device),
       sizeInBytes(sizeInBytes)
@@ -76,8 +77,17 @@ namespace vkn {
     bufferCreateInfo.size = sizeInBytes;
       
     VmaAllocationCreateInfo allocInfo = {};
-    allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
-    allocInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+    if (memoryKind == HOST_MEMORY) {
+      allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_HOST;
+      allocInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT;
+    } else {
+      // 'sequential write' makes VMA pick device memory that the host can
+      // map; with 'random' it'd use (cached) host memory even though we
+      // asked for device memory. If there isn't enough of that memory
+      // (without resizable BAR it's only 256MB) VMA will use host memory.
+      allocInfo.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+      allocInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT;
+    }
 
     VK_CHECK(vmaCreateBufferWithAlignment(device->allocator.handle,
                                           &bufferCreateInfo,
