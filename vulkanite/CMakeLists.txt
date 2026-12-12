@@ -49,10 +49,6 @@ set(VULKANITE_FILES
   SBTObject.h
   SBTObject.cpp
   
-  driver/spirv.h
-  #  driver/spirv_reflect.h
-  # driver/spirv_reflect.cpp
-  
   LogicalDevice.h
   LogicalDevice.cpp
   DriverInstance.h

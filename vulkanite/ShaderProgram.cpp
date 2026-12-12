@@ -17,12 +17,6 @@ namespace vkn {
   {
     LOG_CONSTRUCTION(ShaderProgram,this);
 
-#if DO_REFLECT
-    if (shaderModule->entryPoints.find(entryPoint)
-        == shaderModule->entryPoints.end())
-      throw std::runtime_error
-        ("given shader module does not have an entry point of name '"+entryPoint+"'");
-#endif
     shaderModule->pipeline->track(this);
   }
   

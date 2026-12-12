@@ -3,9 +3,6 @@
 #pragma once
 
 #include "vulkanite/Object.h"
-//#include "vulkanite/driver/spirv_reflect.h"
-
-#define DO_REFLECT 0
 
 namespace vkn {
   
@@ -32,10 +29,6 @@ namespace vkn {
     VkShaderModule            handle = 0;
     RTPipeline               *pipeline = 0;
                  
-    // from spirv introspection - not sure we actually need this?
-#if DO_REFLECT
-    std::set<std::string>  entryPoints;
-#endif
   };
 
 } // ::vkn
