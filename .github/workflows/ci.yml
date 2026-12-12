@@ -1,0 +1,93 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 Ingo Wald
+# SPDX-License-Identifier: Apache-2.0
+
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  SLANG_VERSION: 2026.22.1
+
+jobs:
+  build:
+    name: ${{ matrix.os }} / ${{ matrix.build_type }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-24.04, windows-2022 ]
+        build_type: [ Release, Debug ]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # top-level CMakeLists requires cmake >= 4.0
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+
+      - name: Install Vulkan (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvulkan-dev
+
+      - name: Install Vulkan SDK (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $installer = "$env:RUNNER_TEMP\vulkan-sdk.exe"
+          Invoke-WebRequest -Uri "https://sdk.lunarg.com/sdk/download/latest/windows/vulkan-sdk.exe" -OutFile $installer
+          Start-Process -FilePath $installer -Wait -ArgumentList `
+            "--root","C:\VulkanSDK","--accept-licenses","--default-answer","--confirm-command","install"
+          "VULKAN_SDK=C:\VulkanSDK" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "C:\VulkanSDK\Bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      # device code is compiled with slangc; use a pinned upstream
+      # release on both platforms so results don't depend on the SDK
+      - name: Install Slang (Linux)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v${SLANG_VERSION}" --repo shader-slang/slang \
+            --pattern "slang-${SLANG_VERSION}-linux-x86_64.tar.gz" --dir "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/slang"
+          tar xzf "$RUNNER_TEMP/slang-${SLANG_VERSION}-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/slang"
+          echo "$RUNNER_TEMP/slang/bin" >> "$GITHUB_PATH"
+
+      - name: Install Slang (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$env:SLANG_VERSION" --repo shader-slang/slang `
+            --pattern "slang-$env:SLANG_VERSION-windows-x86_64.zip" --dir "$env:RUNNER_TEMP"
+          Expand-Archive -Path "$env:RUNNER_TEMP\slang-$env:SLANG_VERSION-windows-x86_64.zip" `
+            -DestinationPath "$env:RUNNER_TEMP\slang"
+          "$env:RUNNER_TEMP\slang\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Check tools
+        run: |
+          cmake --version
+          slangc -v
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DVKN_BUILD_SAMPLES=ON
+          -DCMAKE_INSTALL_PREFIX=${{ github.workspace }}/install
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      # note: samples are not run, since CI runners have no ray
+      # tracing capable GPU; this only checks that everything builds
+      # and installs.
+      - name: Install
+        run: cmake --install build --config ${{ matrix.build_type }}
